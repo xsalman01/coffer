@@ -1,0 +1,8 @@
+coffer
+database.aof
+data/
+.git/
+.crush/
+*.exe
+*.test
+*.out

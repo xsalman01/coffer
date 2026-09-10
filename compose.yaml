@@ -1,0 +1,9 @@
+services:
+  coffer:
+    build: .
+    container_name: coffer
+    ports:
+      - "6380:6379"
+    volumes:
+      - ./data:/data
+    restart: "no"

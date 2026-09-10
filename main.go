@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"net"
 	"strings"
 )
@@ -15,19 +16,53 @@ func main() {
 		return
 	}
 
-	conn, err := l.Accept()
+	aof, err := NewAof("database.aof")
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
 
-	defer conn.Close()
+	defer aof.Close()
+
+	aof.Read(func(value Value) {
+		command := strings.ToUpper(value.array[0].bulk)
+		args := value.array[1:]
+
+		handler, ok := Handlers[command]
+
+		if !ok {
+			fmt.Println("Invalid command: ", command)
+			return
+		}
+
+		handler(args)
+	})
 
 	for {
-		resp := NewResp(conn)
+		conn, err := l.Accept()
+		if err != nil {
+			fmt.Println("accept error:", err)
+			continue
+		}
+
+		go handleConn(conn, aof)
+	}
+}
+
+func handleConn(conn net.Conn, aof *Aof) {
+	defer conn.Close()
+
+	resp := NewResp(conn)
+	writer := NewWriter(conn)
+
+	for {
 		value, err := resp.Read()
 		if err != nil {
-			fmt.Println(err)
+			if err == io.EOF {
+				fmt.Println("client disconnected")
+			} else {
+				fmt.Println("read error:", err)
+			}
 			return
 		}
 
@@ -44,14 +79,16 @@ func main() {
 		command := strings.ToUpper(value.array[0].bulk)
 		args := value.array[1:]
 
-		writer := NewWriter(conn)
-
 		handler, ok := Handlers[command]
 
 		if !ok {
 			fmt.Println("Invalid command: ", command)
 			writer.Write(Value{typ: "string", str: ""})
 			continue
+		}
+
+		if command == "SET" || command == "HSET" {
+			aof.Write(value)
 		}
 
 		result := handler(args)

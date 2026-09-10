@@ -9,7 +9,7 @@ import (
 
 const (
 	STRING  = '+'
-	ERROR   = '_'
+	ERROR   = '-'
 	INTEGER = ':'
 	BULK    = '$'
 	ARRAY   = '*'

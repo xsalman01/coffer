@@ -11,13 +11,23 @@ func ping(args []Value) Value {
 	return Value{typ: "string", str: args[0].bulk}
 }
 
+func command(args []Value) Value {
+	return Value{typ: "array", array: []Value{}}
+}
+
+func hello(args []Value) Value {
+	return Value{typ: "array", array: []Value{}}
+}
+
 var Handlers = map[string]func([]Value) Value{
-	"PING": ping,
-	"SET":  set,
-	"GET":  get,
-	"HGET": hget,
-	"HSET": hset,
+	"PING":    ping,
+	"SET":     set,
+	"GET":     get,
+	"HGET":    hget,
+	"HSET":    hset,
 	"HGETALL": hgetall,
+	"COMMAND": command,
+	"HELLO":   hello,
 }
 
 var (
